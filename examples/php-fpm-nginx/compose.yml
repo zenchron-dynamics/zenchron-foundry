@@ -1,5 +1,6 @@
 services:
   php-fpm:
+    extends: { file: ../../profiles/compose.security.yml, service: php-fpm }
     # production: pin by digest — image: ghcr.io/zenchron-dynamics/php-fpm@sha256:<digest>
     # (see README verify section). The tag below is a dev convenience only.
     image: ghcr.io/zenchron-dynamics/php-fpm:8.3-prod
@@ -8,6 +9,7 @@ services:
     networks: [backend]
 
   nginx:
+    extends: { file: ../../profiles/compose.security.yml, service: nginx }
     # production: pin by digest — image: ghcr.io/zenchron-dynamics/nginx@sha256:<digest>
     # (see README verify section). The tag below is a dev convenience only.
     image: ghcr.io/zenchron-dynamics/nginx:prod

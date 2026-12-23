@@ -1,17 +1,23 @@
-# Example Symfony stack. Layer security/readonly/symfony profiles for hardening.
+# Example Symfony stack. Run it with:  docker compose up -d --build
+#
+# `extends` pulls in the hardening for one service at a time. Layering the whole
+# security profile with `-f` fails unless the stack defines every service in it.
+x-app-env: &app-env
+  APP_ENV: prod
+  APP_DEBUG: "0"
+
 services:
   php-fpm:
-    build:
-      context: .
+    extends: { file: ../../profiles/compose.security.yml, service: php-fpm }
+    build: { context: ., target: app }
     image: example-symfony:local
-    environment:
-      APP_ENV: prod
-      APP_DEBUG: "0"
+    environment: *app-env
     volumes:
       - app-var:/app/var
     networks: [backend]
 
   nginx:
+    extends: { file: ../../profiles/compose.security.yml, service: nginx }
     image: ghcr.io/zenchron-dynamics/nginx:prod
     depends_on:
       php-fpm:
@@ -24,12 +30,28 @@ services:
     networks: [frontend, backend]
 
   worker:
-    image: ghcr.io/zenchron-dynamics/php-worker:8.3-prod
+    extends: { file: ../../profiles/compose.security.yml, service: worker }
+    build: { context: ., target: worker }
+    image: example-symfony-worker:local
     command: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600", "--memory-limit=200M", "--limit=1000"]
     stop_grace_period: 35s
+    environment: *app-env
     volumes:
       - app-var:/app/var
     depends_on: [php-fpm]
+    networks: [backend]
+
+  # One-off: docker compose run --rm migrate
+  # The image entrypoint is already `php`, so commands start at the script name.
+  migrate:
+    extends: { file: ../../profiles/compose.security.yml, service: php-cli }
+    build: { context: ., target: cli }
+    image: example-symfony-cli:local
+    profiles: ["cli"]
+    command: ["bin/console", "doctrine:migrations:migrate", "--no-interaction"]
+    environment: *app-env
+    volumes:
+      - app-var:/app/var
     networks: [backend]
 
 volumes:

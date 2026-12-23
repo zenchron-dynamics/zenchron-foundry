@@ -81,12 +81,11 @@ actors (`make verify-governance`).
 
 ## Runtime profile flow
 
-Apps layer shared Compose profiles over their own `compose.yml`:
+Each app service `extends` the shared hardening; framework wiring is layered on:
 
 ```text
 compose.yml                         # app services + image refs
-+ profiles/compose.security.yml     # cap_drop, no-new-privileges, pids, ro user
-+ profiles/compose.readonly.yml     # read-only rootfs + writable mounts
+  extends compose.security.yml      # cap_drop, no-new-privileges, pids, ro rootfs, user
 + profiles/compose.laravel.yml      # framework-specific wiring
 = hardened production stack
 ```

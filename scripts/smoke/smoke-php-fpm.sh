@@ -6,7 +6,7 @@
 # Ground truth (images/php-fpm/8.{3,4}/Dockerfile + www.conf + php-fpm.conf):
 #   ENTRYPOINT ["php-fpm","--nodaemonize","--fpm-config","/usr/local/etc/php-fpm.conf"]
 #   USER 10001:10001; EXPOSE 9000; pool listen 0.0.0.0:9000; daemonize=no, no pidfile.
-#   HEALTHCHECK /usr/local/bin/docker-healthcheck probes the 9000 TCP listener.
+#   HEALTHCHECK /usr/local/bin/docker-healthcheck sends a FastCGI ping to :9000.
 #   FPM intentionally OMITS pcntl (so it is excluded from the required set).
 # =============================================================================
 set -euo pipefail
@@ -56,11 +56,23 @@ fpm_up_and_listening() {
     docker run -d --name "$NAME" --read-only --tmpfs /tmp "$IMG" >/dev/null || return 1
     sleep 2
     [ "$(docker inspect -f '{{.State.Running}}' "$NAME" 2>/dev/null)" = "true" ] || return 1
-    # The bundled healthcheck connects to 127.0.0.1:9000 — proves it is listening.
+    # The bundled healthcheck gets a FastCGI pong — proves a worker answers.
     docker exec "$NAME" /usr/local/bin/docker-healthcheck
 }
 
 check "read-only rootfs: master starts and listens on 9000" fpm_up_and_listening
+
+check "file sessions work on a fresh tmpfs /tmp" \
+    docker exec "$NAME" php -r 'exit(session_start() ? 0 : 1);'
+
+# Same shape as smoke-nginx.sh: stop every worker (never PID 1, the master), so
+# connections still land in the listen backlog but nothing answers.
+check "a WEDGED php-fpm is reported UNHEALTHY" \
+    sh -c "
+      docker exec '$NAME' sh -c 'n=0; for d in /proc/[0-9]*; do p=\${d#/proc/}; [ \"\$p\" = 1 ] && continue; case \"\$(cat \$d/comm 2>/dev/null)\" in php-fpm*) kill -STOP \"\$p\" && n=\$((n+1)) ;; esac; done; [ \"\$n\" -ge 2 ]' \
+        || { echo 'precondition failed: expected >=2 php-fpm workers to stop' >&2; exit 1; }
+      ! docker exec '$NAME' /usr/local/bin/docker-healthcheck >/dev/null 2>&1
+    "
 
 # --- component-absence guard (#102/#103) ------------------------------------
 # The ledger records CVE-2026-57433 (Storable), CVE-2026-42497 / CVE-2026-9538

@@ -4,8 +4,7 @@ No separate php-fpm/nginx. FrankenPHP serves `/app/public` on `:8080`/`:8443`.
 PHP ≥ 8.2 only (8.3/8.4).
 
 ```bash
-docker compose -f compose.yml \
-  -f ../../profiles/compose.security.yml up -d
+docker compose up -d --build
 ```
 
 When to choose FrankenPHP over php-fpm + nginx/caddy:

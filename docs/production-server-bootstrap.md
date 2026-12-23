@@ -50,8 +50,7 @@ sudo apt-get install -y pass docker-credential-pass   # example
 ├── compose.yml                  # your app stack
 ├── compose.prod.yml             # prod overrides (digests, replicas)
 ├── profiles/                    # copied from zenchron-foundry/profiles
-│   ├── compose.security.yml
-│   ├── compose.readonly.yml
+│   ├── compose.security.yml     # used through `extends` in compose.yml
 │   └── compose.laravel.yml      # or compose.symfony.yml
 └── deploy/
     ├── nginx/app.conf            # from images/nginx/conf.d/app.conf.example
@@ -85,8 +84,6 @@ cd /opt/<app>
 docker compose \
   -f compose.yml \
   -f compose.prod.yml \
-  -f profiles/compose.security.yml \
-  -f profiles/compose.readonly.yml \
   -f profiles/compose.laravel.yml \
   up -d
 docker compose ps

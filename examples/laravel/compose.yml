@@ -1,23 +1,25 @@
-# Example Laravel stack (dev-ish). Layer profiles for hardening:
-#   docker compose -f compose.yml \
-#     -f ../../profiles/compose.security.yml \
-#     -f ../../profiles/compose.readonly.yml \
-#     -f ../../profiles/compose.laravel.yml up -d
+# Example Laravel stack. Run it with:  docker compose up -d --build
+#
+# `extends` pulls in the hardening for one service at a time. Layering the whole
+# security profile with `-f` fails unless the stack defines every service in it.
+x-app-env: &app-env
+  APP_ENV: production
+  APP_DEBUG: "false"
+  LOG_CHANNEL: stderr
+
 services:
   php-fpm:
-    build:
-      context: .
+    extends: { file: ../../profiles/compose.security.yml, service: php-fpm }
+    build: { context: ., target: app }
     image: example-laravel:local
-    environment:
-      APP_ENV: production
-      APP_DEBUG: "false"
-      LOG_CHANNEL: stderr
+    environment: *app-env
     volumes:
       - app-storage:/app/storage
       - app-cache:/app/bootstrap/cache
     networks: [backend]
 
   nginx:
+    extends: { file: ../../profiles/compose.security.yml, service: nginx }
     image: ghcr.io/zenchron-dynamics/nginx:prod
     depends_on:
       php-fpm:
@@ -30,12 +32,41 @@ services:
     networks: [frontend, backend]
 
   worker:
-    image: ghcr.io/zenchron-dynamics/php-worker:8.3-prod
+    extends: { file: ../../profiles/compose.security.yml, service: worker }
+    build: { context: ., target: worker }
+    image: example-laravel-worker:local
     command: ["php", "artisan", "queue:work", "--max-time=3600", "--max-jobs=1000", "--memory=200", "--tries=3"]
     stop_grace_period: 35s
+    environment: *app-env
     volumes:
       - app-storage:/app/storage
     depends_on: [php-fpm]
+    networks: [backend]
+
+  scheduler:
+    extends: { file: ../../profiles/compose.security.yml, service: php-cli }
+    build: { context: ., target: cli }
+    image: example-laravel-cli:local
+    # Prefer a host cron or k8s CronJob calling `schedule:run`; shown for convenience.
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["while true; do php artisan schedule:run --verbose --no-interaction; sleep 60; done"]
+    restart: unless-stopped
+    environment: *app-env
+    volumes:
+      - app-storage:/app/storage
+    networks: [backend]
+
+  # One-off: docker compose run --rm migrate
+  # The image entrypoint is already `php`, so commands start at the script name.
+  migrate:
+    extends: { file: ../../profiles/compose.security.yml, service: php-cli }
+    build: { context: ., target: cli }
+    image: example-laravel-cli:local
+    profiles: ["cli"]
+    command: ["artisan", "migrate", "--force"]
+    environment: *app-env
+    volumes:
+      - app-storage:/app/storage
     networks: [backend]
 
 volumes:

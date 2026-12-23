@@ -1,40 +1,29 @@
-# Production overrides for the Symfony example. Pin images by verified digest.
+# Production overrides for the Symfony example: your own images, pinned by digest.
+#   docker compose -f compose.yml -f compose.prod.yml up -d --no-build
+# php-fpm, worker and cli must be the images built from ./Dockerfile. The bare
+# Zenchron bases contain no application code. Hardening comes from compose.yml.
 services:
   php-fpm:
-    image: ghcr.io/zenchron-dynamics/php-fpm@sha256:REPLACE_WITH_DIGEST
+    image: registry.example.com/my-app@sha256:REPLACE_WITH_DIGEST
     pull_policy: always
-    read_only: true
-    tmpfs:
-      - /tmp:size=64m,noexec,nosuid,nodev
     deploy:
       replicas: 2
-      resources:
-        limits:
-          memory: 512m
 
   nginx:
     image: ghcr.io/zenchron-dynamics/nginx@sha256:REPLACE_WITH_DIGEST
-    read_only: true
-    tmpfs:
-      - /tmp:size=32m,noexec,nosuid,nodev
+    # TLS terminates at an upstream LB; nginx stays on 8080.
 
   worker:
-    image: ghcr.io/zenchron-dynamics/php-worker@sha256:REPLACE_WITH_DIGEST
+    image: registry.example.com/my-app-worker@sha256:REPLACE_WITH_DIGEST
+    mem_limit: 256m
+    memswap_limit: 256m
     deploy:
       replicas: 3
-      resources:
-        limits:
-          memory: 256m
-    restart: unless-stopped
-    stop_grace_period: 35s
     # Liveness heartbeat (see docs/worker-runtime.md). For true work-liveness,
-    # set WORKER_HEARTBEAT_AUTO=0 and emit a heartbeat from a Messenger listener.
+    # set WORKER_HEARTBEAT_AUTO=0 and have the app write /tmp/worker-heartbeat.
     environment:
       WORKER_HEARTBEAT_AUTO: "1"
       WORKER_HEARTBEAT_MAX_AGE: "120"
-    healthcheck:
-      test: ["CMD", "/usr/local/bin/worker-healthcheck"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 20s
+
+  migrate:
+    image: registry.example.com/my-app-cli@sha256:REPLACE_WITH_DIGEST

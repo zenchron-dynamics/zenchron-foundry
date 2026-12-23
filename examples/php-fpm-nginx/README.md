@@ -5,9 +5,7 @@ to `php-fpm:9000`.
 
 ```bash
 cp ../../images/nginx/conf.d/app.conf.example ./app.conf   # adjust root/server_name
-docker compose -f compose.yml \
-  -f ../../profiles/compose.security.yml \
-  -f ../../profiles/compose.php-fpm.yml up -d
+docker compose up -d
 ```
 
 Key points:

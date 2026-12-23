@@ -2,7 +2,8 @@
 # One process per container; scale with `--scale worker=N`.
 services:
   worker:
-    image: ghcr.io/zenchron-dynamics/php-worker:8.3-prod
+    # No image here: yours, built FROM php-worker with the app copied in. Naming the
+    # bare base would replace it with one that has no `artisan`.
     restart: unless-stopped
     # Graceful stop: tini forwards SIGTERM; worker exits after current job.
     stop_grace_period: 35s
@@ -18,7 +19,6 @@ services:
       - --tries=3
       - --backoff=5
     environment:
-      PHP_MEMORY_LIMIT: "256M"
       # Liveness: default (AUTO=1) is process-liveness. For work-liveness, set
       # WORKER_HEARTBEAT_AUTO=0 and have the app write /tmp/worker-heartbeat each
       # job loop. See docs/worker-runtime.md.

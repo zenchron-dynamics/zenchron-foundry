@@ -1,16 +1,13 @@
 # =============================================================================
 # Zenchron Dynamics — Laravel stack profile (php-fpm + nginx + worker + cli).
-# Compose layering example:
-#   docker compose \
-#     -f compose.yml \
-#     -f profiles/compose.security.yml \
-#     -f profiles/compose.readonly.yml \
-#     -f profiles/compose.laravel.yml up -d
+#   docker compose -f compose.yml -f profiles/compose.laravel.yml up -d
+# YOUR compose.yml must define every service below with an image built from your
+# app (see examples/laravel). No image is set here on purpose: naming a bare
+# Zenchron base would replace your app image with one that has no code in it.
 # Externalizes Laravel writable paths (storage, bootstrap/cache).
 # =============================================================================
 services:
   php-fpm:
-    image: ghcr.io/zenchron-dynamics/php-fpm:8.3-prod
     environment:
       APP_ENV: production
       APP_DEBUG: "false"
@@ -21,7 +18,6 @@ services:
     networks: [backend]
 
   worker:
-    image: ghcr.io/zenchron-dynamics/php-worker:8.3-prod
     command: ["php", "artisan", "queue:work", "--max-time=3600", "--max-jobs=1000", "--memory=200", "--tries=3"]
     stop_grace_period: 35s
     environment:
@@ -32,7 +28,6 @@ services:
     networks: [backend]
 
   scheduler:
-    image: ghcr.io/zenchron-dynamics/php-cli:8.3-prod
     # Run the Laravel scheduler tick. Prefer a host cron / k8s CronJob calling
     # `schedule:run` over a sleep-loop; shown here for compose convenience.
     entrypoint: ["/bin/sh", "-c"]
@@ -43,10 +38,9 @@ services:
     networks: [backend]
 
   migrate:
-    image: ghcr.io/zenchron-dynamics/php-cli:8.3-prod
     profiles: ["cli"]
     restart: "no"
-    command: ["php", "artisan", "migrate", "--force"]
+    command: ["artisan", "migrate", "--force"]
     networks: [backend]
 
 volumes:

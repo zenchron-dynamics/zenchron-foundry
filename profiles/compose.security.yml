@@ -1,6 +1,9 @@
 # =============================================================================
 # Zenchron Dynamics — shared SECURITY profile (compose override).
-# Apply on top of an app compose file with `-f compose.yml -f compose.security.yml`.
+# Pull it in one service at a time from your compose.yml:
+#   extends: { file: profiles/compose.security.yml, service: php-fpm }
+# Layering the whole file with `-f` works only if your stack defines EVERY service
+# below; compose rejects a service that has neither an image nor a build.
 # Uses YAML anchors so each service opts in via `<<: *zenchron-hardening`.
 # This file defines defaults under x-* AND applies them to common service names.
 # Copy/extend per project — it is intentionally explicit, not magic.

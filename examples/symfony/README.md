@@ -11,12 +11,11 @@ Reference only. Copy into a real Symfony repo and adapt.
 ## Run (hardened)
 
 ```bash
-docker compose \
-  -f compose.yml \
-  -f ../../profiles/compose.security.yml \
-  -f ../../profiles/compose.readonly.yml \
-  -f ../../profiles/compose.symfony.yml up -d
+docker compose up -d --build
 ```
+
+`compose.yml` pulls the hardening from `../../profiles/compose.security.yml`. Copy
+that file into your repository too and adjust the `extends` paths.
 
 nginx serves <http://localhost:8080>. Copy the site config:
 
@@ -28,8 +27,8 @@ cp ../../images/nginx/conf.d/app.conf.example deploy/nginx/app.conf
 ## Migrations / console
 
 ```bash
-docker compose --profile cli run --rm migrate     # doctrine:migrations:migrate
-docker compose run --rm php-fpm php bin/console about
+docker compose run --rm migrate     # doctrine:migrations:migrate
+docker compose run --rm migrate bin/console about
 ```
 
 ## Writable paths
