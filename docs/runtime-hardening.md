@@ -160,9 +160,11 @@ Non-root cannot bind ports < 1024. Therefore:
 
 ## Healthchecks
 
-- **FPM**: the bundled `php` binary probes the FPM TCP listener
-  (`fsockopen 127.0.0.1:9000`) — a successful connect means FPM accepts work.
-  No curl/wget/cgi-fcgi needed.
+- **FPM**: the bundled `php` binary sends a FastCGI request for `/-/fpm-ping` and
+  requires the `pong` reply. A plain connect is not enough: the listen backlog
+  accepts it while every worker is stuck. A pool that stays fully busy for three
+  probes in a row is therefore reported unhealthy too; size `pm.max_children`
+  for your load. No curl/wget/cgi-fcgi needed.
 - **worker**: heartbeat freshness — `worker-healthcheck` checks the epoch in
   `/tmp/worker-heartbeat` (see [worker-runtime.md](worker-runtime.md)).
 - **caddy / frankenphp**: **real HTTP readiness** — an always-on `:8081/healthz`

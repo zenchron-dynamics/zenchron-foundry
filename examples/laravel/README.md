@@ -13,18 +13,17 @@ Reference only — copy into a real Laravel repo and adapt. No app code shipped 
 
 ```bash
 # from YOUR application repo, after copying this Dockerfile + compose files in:
-docker compose build           # builds example-laravel:local from ./Dockerfile
+docker compose build           # builds the app, worker and cli targets
 ```
 
 ## Run (hardened)
 
 ```bash
-docker compose \
-  -f compose.yml \
-  -f ../../profiles/compose.security.yml \
-  -f ../../profiles/compose.readonly.yml \
-  -f ../../profiles/compose.laravel.yml up -d
+docker compose up -d --build
 ```
+
+`compose.yml` pulls the hardening from `../../profiles/compose.security.yml`. Copy
+that file into your repository too and adjust the `extends` paths.
 
 App is served by nginx on <http://localhost:8080>.
 
@@ -40,14 +39,15 @@ cp ../../images/nginx/conf.d/app.conf.example deploy/nginx/app.conf
 ## Migrations / one-off
 
 ```bash
-docker compose --profile cli run --rm migrate           # php artisan migrate --force
-docker compose run --rm php-fpm php artisan about
+docker compose run --rm migrate           # php artisan migrate --force
+docker compose run --rm migrate artisan about
 ```
 
 ## Production
 
-Use `compose.prod.yml`, replace `sha256:REPLACE_WITH_DIGEST` with verified
-digests (`scripts/verify-signatures.sh` first), terminate TLS at your LB.
+Use `compose.prod.yml` with the images you built from this Dockerfile, pinned by
+digest. Verify the Zenchron bases first (`scripts/verify-signatures.sh`) and
+terminate TLS at your LB.
 
 ## Writable paths
 

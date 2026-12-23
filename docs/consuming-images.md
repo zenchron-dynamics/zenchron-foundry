@@ -38,17 +38,24 @@ COPY --from=vendor --chown=10001:10001 /app /app
 USER 10001:10001
 ```
 
-`nginx` serves `/app/public` and proxies `*.php` to `php-fpm:9000`. Compose:
+`nginx` serves `/app/public` and proxies `*.php` to `php-fpm:9000`.
 
-```bash
-docker compose \
-  -f compose.yml \
-  -f profiles/compose.security.yml \
-  -f profiles/compose.readonly.yml \
-  -f profiles/compose.laravel.yml up -d
+Harden each service in your `compose.yml` with `extends`, then add the framework
+wiring:
+
+```yaml
+services:
+  php-fpm:
+    extends: { file: profiles/compose.security.yml, service: php-fpm }
+    image: registry.example.com/my-app@sha256:<digest>
 ```
 
-See [examples/laravel](../examples/laravel).
+```bash
+docker compose -f compose.yml -f profiles/compose.laravel.yml up -d
+```
+
+See [examples/laravel](../examples/laravel) for a complete stack, including the
+`worker` and `cli` build targets that `compose.laravel.yml` expects.
 
 ## 2. Laravel — php-fpm + Caddy
 
@@ -102,8 +109,9 @@ No separate nginx/fpm — FrankenPHP is the server. See
 
 ## 5. Queue worker
 
-Reuse the **app image** (it already has the code) but override the command, or
-build from `php-worker`:
+Build a second target `FROM` `php-worker` with the same `/app` copied in, as the
+examples do. The php-fpm image cannot run the queue: its entrypoint is the FPM
+server and it ships no `pcntl`.
 
 ```bash
 docker compose run --rm worker \
@@ -119,7 +127,7 @@ docker compose run --rm worker \
 docker compose -f compose.yml -f profiles/compose.laravel.yml \
   --profile cli run --rm migrate            # runs: php artisan migrate --force
 # or ad-hoc:
-docker compose run --rm php-cli php artisan about
+docker compose run --rm migrate artisan about
 ```
 
 ## Golden rules for consumers

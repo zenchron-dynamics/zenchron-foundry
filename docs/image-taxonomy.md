@@ -2,7 +2,7 @@
 
 | Image | Purpose | Entrypoint | Ports | Init | Healthcheck |
 |-------|---------|-----------|-------|------|-------------|
-| `php-fpm` | Web backend behind nginx/Caddy | `php-fpm --nodaemonize` | 9000 | FPM master (PID 1) | `php` TCP probe → :9000 |
+| `php-fpm` | Web backend behind nginx/Caddy | `php-fpm --nodaemonize` | 9000 | FPM master (PID 1) | FastCGI ping → :9000 |
 | `php-cli` | Console/migrations/one-off jobs | `php` | — | — | n/a (short-lived) |
 | `php-worker` | Queue / Messenger long-running | `tini -- worker-entrypoint <cmd>` | — | tini (PID 1) | heartbeat freshness (`/tmp/worker-heartbeat`) |
 | `php-frankenphp` | App server (embedded Caddy) | `frankenphp run` | 8080/8443/8081 | frankenphp | HTTP `:8081/healthz` (readiness) |

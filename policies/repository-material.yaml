@@ -63,8 +63,8 @@ tracked_issue: 120
 # supply-chain guard. Do not "tidy" it back into policies/.
 baseline:
   path_list: docs/licensing/repository-material-baseline.txt
-  path_list_sha256: d9750f329242245f432cb1bddbfb6341b5f6c0eb4bf209e3ea3a818943b0ecde
-  path_count: 1019
+  path_list_sha256: f5b42ddd73e4fa86067ff850805ad2fad98bf330680dff68862afa478d697f8e
+  path_count: 1021
   # WHERE THE LIST CAME FROM. Generating a path list is not reviewing it, so
   # this is a SEPARATE field from reviewed_at_revision, and the gate refuses if
   # the two are equal while any path is recorded unreviewed.
@@ -76,7 +76,7 @@ baseline:
   reviewed_by: lane-R-repository-material-review
   reviewed_on: '2026-08-27'
   reviewed_count: 976
-  unreviewed_count: 5
+  unreviewed_count: 7
   generated_audit_count: 38
   cohort_note: >-
     Three cohorts, validated by scripts/license/assert-repository-material.sh
@@ -98,6 +98,8 @@ baseline:
     - docs/audits/real-image-inventories-2026-08-28/licence-identifier-reconciliation.md
     - docs/audits/real-image-inventories-2026-08-28/rerun-against-fixed-consumer.md
     - docs/licensing/repository-material-baseline-refresh-2026-08-28.md
+    - docs/licensing/repository-material-baseline-refresh-2026-12-23.md
+    - tests/images/test_image_config_rules.sh
   generated_audit_paths:
     - docs/audits/evidence-restore-drill-2026-08-30/SHA256SUMS
     - docs/audits/evidence-restore-drill-2026-08-30/artifact-observations.json

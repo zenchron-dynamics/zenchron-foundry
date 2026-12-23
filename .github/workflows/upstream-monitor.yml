@@ -78,8 +78,8 @@ jobs:
         id: evaluate
         run: |
           set -uo pipefail
-          # Deliberately NOT `set -e`: rc 3 means an alert FIRED, which is a
-          # reportable outcome and not a workflow failure.
+          set +e   # GitHub runs this as `bash -e`; leaving -e out above does not disable it
+          # rc 3 means an alert FIRED: a reportable outcome, not a workflow failure.
           out="$(python3 scripts/upstream-monitor.py evaluate \
                    --observation /tmp/observation.json --fail-on-alert 2>&1)"
           rc=$?
@@ -100,6 +100,7 @@ jobs:
           TODAY: ${{ inputs.today }}
         run: |
           set -uo pipefail
+          set +e   # GitHub runs this as `bash -e`; leaving -e out above does not disable it
           args=(checkpoints --fail-on-checkpoint)
           [ -n "${TODAY:-}" ] && args+=(--today "$TODAY")
           out="$(python3 scripts/upstream-monitor.py "${args[@]}" 2>&1)"

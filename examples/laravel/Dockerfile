@@ -14,6 +14,7 @@
 
 ARG PHP_CLI_BASE="ghcr.io/zenchron-dynamics/php-cli:8.3-prod@sha256:1c75cf2f712f6fda66c9c624723032ff812eae2af9c9e43fa2724e91cc71cf35"
 ARG PHP_FPM_BASE="ghcr.io/zenchron-dynamics/php-fpm:8.3-prod@sha256:2044d7b3aad61f234d949d8e406c14cdb6386e4735dbd87148a895304aaef038"
+ARG PHP_WORKER_BASE="ghcr.io/zenchron-dynamics/php-worker:8.3-prod@sha256:ba178e63a34652f215888ff168b21c51b0f50334bebd7090e7f905c839ff28b3"
 ARG COMPOSER_BASE="composer:2@sha256:4d71c3c2109c61d5415544264b59ad4087e4c5b7244481723664138fd36d5040"
 
 # --- builder: composer install (NOT shipped) --------------------------------
@@ -42,7 +43,15 @@ COPY . .
 RUN composer dump-autoload --optimize --classmap-authoritative \
  && php artisan route:cache
 
-# --- runtime: php-fpm (ships) -----------------------------------------------
+# --- runtime: queue worker and console jobs (ship) --------------------------
+# Separate targets because php-fpm has no pcntl and its entrypoint is the server.
+FROM ${PHP_WORKER_BASE} AS worker
+COPY --from=vendor --chown=10001:10001 /app /app
+
+FROM ${PHP_CLI_BASE} AS cli
+COPY --from=vendor --chown=10001:10001 /app /app
+
+# --- runtime: php-fpm (ships; last, so it is the default target) -----------------------------------------------
 FROM ${PHP_FPM_BASE} AS app
 WORKDIR /app
 COPY --from=vendor --chown=10001:10001 /app /app

@@ -51,8 +51,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
-          # Deliberately NOT `set -e`: a non-zero exit here means drift was
-          # FOUND, which is the normal, expected outcome we want to report.
+          set +e   # GitHub runs this as `bash -e`; leaving -e out above does not disable it
+          # A non-zero exit here means drift was FOUND, which is the normal,
+          # expected outcome we want to report.
           # Only an unreadable inventory is a failure, and the step above
           # already established that it reads.
           out="$(bash scripts/assert-supply-chain-inputs.sh --check-upstream 2>&1)"

@@ -5,7 +5,8 @@
 #   - Laravel: storage/, bootstrap/cache/
 #   - Symfony: var/cache/, var/log/, var/sessions/
 #   - nginx:   /tmp (temp paths), caddy: /data,/config
-# Apply AFTER compose.security.yml.
+# Already covered if a service extends compose.security.yml, which is read-only with
+# a tmpfs /tmp. Use one or the other per service, then mount the writable paths.
 # =============================================================================
 services:
   php-fpm:

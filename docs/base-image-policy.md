@@ -39,8 +39,8 @@ the Dockerfiles:
 3. **Drift**: scans `images/**` and fails if any active `ARG *_BASE=` is not
    digest-pinned or points at a digest that is not in the inventory.
 
-It runs in the `publish-ghcr.yml` preflight and the `scheduled-rebuild.yml`
-preflight. Locally, `make validate` invokes it with `LOCAL=1`, which downgrades a
+No workflow runs the registry checks (1 and 2) today. CI covers check 3 offline,
+in `tests/images/test_image_config_rules.sh`. Locally, `make validate` invokes it with `LOCAL=1`, which downgrades a
 missing Docker to `SKIPPED`; in CI/release context a missing Docker is a hard
 failure. `STRICT=1` clears `LOCAL`, making every gate hard.
 

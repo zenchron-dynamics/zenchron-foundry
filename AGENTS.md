@@ -112,6 +112,28 @@ already written up, with no recommendation, in
   assertion about a deliberately-failing command, capture the output first. This
   has bitten four separate times here.
 
+## Image and workflow rules
+
+Checked by `tests/images/test_image_config_rules.sh`, which CI runs through
+`tests/run-all.sh`:
+
+- Change a base digest in the Dockerfile and `config/base-images.env` together.
+- A step that reads `rc=$?` needs `set +e` first. GitHub runs steps as
+  `bash -e`; leaving `-e` out of `set -uo pipefail` does not turn it off.
+- A `PHP_*` setting in a compose file must be read by an image config file.
+- The `php-cli` entrypoint is already `php`; commands start at `artisan`.
+- Do not point a config at a subdirectory of `/tmp`. It is an empty tmpfs.
+- A healthcheck must get an answer from the service, not just open its port.
+
+Not checked by a script, so check by hand:
+
+- Before writing `support_state: supported`, read the upstream page that day. If
+  upstream lists a newer stable line, the pinned line is not supported.
+- A clean scan says nothing about a binary from a vendor's own package
+  repository (nginx.org). Check the vendor's advisories as well.
+- A scheduled workflow that has never succeeded is a broken control. After adding
+  one, dispatch it and confirm that it can both pass and raise its alert.
+
 ## Authoritative sources
 
 | topic | file |

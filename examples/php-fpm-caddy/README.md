@@ -5,9 +5,7 @@ Same app image; Caddy (`:8080`/`:8443`) replaces nginx. `php_fastcgi` proxies to
 
 ```bash
 cp ../../images/caddy/conf.d/app.caddy.example ./app.caddy   # adjust root
-docker compose -f compose.yml \
-  -f ../../profiles/compose.security.yml \
-  -f ../../profiles/compose.php-fpm.yml up -d
+docker compose up -d
 ```
 
 Notes:

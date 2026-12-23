@@ -131,8 +131,8 @@ USER 10001:10001
 WORKDIR /app
 EXPOSE 9000
 
-# No curl/wget/cgi-fcgi in a hardened image: probe the FPM TCP listener with the
-# bundled php binary. A successful connect means FPM is accepting work.
+# No curl/wget/cgi-fcgi in a hardened image: the bundled php binary sends a
+# FastCGI ping, so a pool with every worker stuck is reported unhealthy.
 HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=3 \
     CMD ["/usr/local/bin/docker-healthcheck"]
 
